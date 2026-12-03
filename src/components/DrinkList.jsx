@@ -14,6 +14,13 @@
  * drink is kept automatically; everything else gets one here, from the camera
  * or the library. The photo is how he will recognise the bottle in a shop,
  * which a name typed off a menu often is not.
+ *
+ * Wine rows that came from Nate's wine.com MyWine (sync/winecom-sync.mjs, on
+ * his Mac) also carry `winecom`: wine.com's bottle shot, critic scores, the
+ * community average, the somm's note and the winemaker's notes. The bottle
+ * shot stands in for a photo until one of them takes their own. A rating set
+ * here reaches wine.com on the Mac's next pass, and the row says so until it
+ * has.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Stars } from './Stars'
@@ -33,6 +40,12 @@ export function DrinkList({ rows, loading, onRate, onUnrate, onDelete, onPhoto, 
   const [view, setView] = useState('totry')
   const [viewing, setViewing] = useState(null)
   const [pending, setPending] = useState(() => new Set())
+  const [openNotes, setOpenNotes] = useState(() => new Set())
+  const toggleNotes = (rid) => setOpenNotes((s) => {
+    const n = new Set(s)
+    n.has(rid) ? n.delete(rid) : n.add(rid)
+    return n
+  })
   const fileRef = useRef(null)
   const target = useRef(null)
 
@@ -101,7 +114,13 @@ export function DrinkList({ rows, loading, onRate, onUnrate, onDelete, onPhoto, 
       {shown.map((r, i) => (
         <div className="row logged" key={r.id}>
           {view === 'tried' && <div className="rank">{i + 1}</div>}
-          {r.photo_path && <Thumb path={r.photo_path} name={r.name} onOpen={() => setViewing(r.id)} />}
+          {r.photo_path
+            ? <Thumb path={r.photo_path} name={r.name} onOpen={() => setViewing(r.id)} />
+            : r.winecom?.image && (
+              <button className="rowphoto shot" onClick={() => toggleNotes(r.id)} aria-label={`wine.com notes for ${r.name}`}>
+                <img src={r.winecom.image} alt="" loading="lazy" />
+              </button>
+            )}
           <div className="name selectable">
             {r.name}
             <div className="meta">{metaLine(r) || '—'}</div>
@@ -110,6 +129,13 @@ export function DrinkList({ rows, loading, onRate, onUnrate, onDelete, onPhoto, 
               size={13}
               onChange={(n) => onRate(r.id, n)}
             />
+            {awaitingMac(r) && <div className="syncline">→ Goes to wine.com next time Nate’s Mac is on</div>}
+            {hasNotes(r.winecom) && (
+              <button className="tryline photoline" onClick={() => toggleNotes(r.id)} aria-expanded={openNotes.has(r.id)}>
+                {openNotes.has(r.id) ? 'Hide wine.com notes' : 'Wine.com notes'}
+              </button>
+            )}
+            {openNotes.has(r.id) && hasNotes(r.winecom) && <WineComNotes wc={r.winecom} />}
             {!r.photo_path && (
               <button className="tryline photoline" disabled={pending.has(r.id)} onClick={() => pick(r)}>
                 {pending.has(r.id) ? 'Adding the photo…' : 'Add a photo'}
@@ -150,6 +176,65 @@ export function DrinkList({ rows, loading, onRate, onUnrate, onDelete, onPhoto, 
         />
       )}
     </>
+  )
+}
+
+/* A rating set in Sip that wine.com has not got yet. The Mac pass clears it by
+ * writing the same value into winecom_rating. A rating cleared in Sip is never
+ * pushed (wine.com keeps it), so an unrated row never waits. */
+const awaitingMac = (r) =>
+  r.winecom_id && r.rating != null && Number(r.rating) !== Number(r.winecom_rating)
+
+const hasNotes = (wc) =>
+  !!wc && !!(wc.somm?.note || wc.winemaker || wc.critics?.length || wc.community?.avg)
+
+/* wine.com's view of the bottle, kept visibly theirs: every figure is labelled
+ * with who gave it, and none of it sits in the rating circles. These are other
+ * people's scores, not a prediction of his -- DESIGN.md's honesty rules. The
+ * figures are the hairline stack (label left, figure right), the somm's line is
+ * the one characterizing phrase and gets the serif, the rest is plain text. */
+function WineComNotes({ wc }) {
+  const critics = (wc.critics || []).filter((c) => c.score || c.review)
+  return (
+    <div className="wcnotes">
+      {wc.somm?.note && (
+        <div className="wcblock">
+          <div className="wclabel">Somm{wc.somm.name ? ` · ${wc.somm.name}` : ''}</div>
+          <div className="wcsomm">{wc.somm.note}</div>
+        </div>
+      )}
+      {(critics.length > 0 || wc.community?.avg) && (
+        <div className="axes wcscores">
+          {critics.map((c, i) => (
+            <div key={i}>
+              <span>{c.source || 'Critic'}</span>
+              <b>{c.score ?? '—'}</b>
+            </div>
+          ))}
+          {wc.community?.avg && (
+            <div>
+              <span>Wine.com shoppers{wc.community.count ? ` (${wc.community.count.toLocaleString()})` : ''}</span>
+              <b>{Number(wc.community.avg).toFixed(1)}<small> / 5</small></b>
+            </div>
+          )}
+        </div>
+      )}
+      {critics.filter((c) => c.review).map((c, i) => (
+        <div className="wcblock" key={i}>
+          <div className="wclabel">{c.source || 'Critic'}</div>
+          <p className="wctext">{c.review}</p>
+        </div>
+      ))}
+      {wc.winemaker && (
+        <div className="wcblock">
+          <div className="wclabel">Winemaker notes</div>
+          <p className="wctext">{wc.winemaker}</p>
+        </div>
+      )}
+      {wc.url && (
+        <a className="wclink" href={wc.url} target="_blank" rel="noreferrer">→ On wine.com</a>
+      )}
+    </div>
   )
 }
 

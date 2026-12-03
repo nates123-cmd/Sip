@@ -16,7 +16,7 @@
 import { supabase } from './supabase'
 
 const COLS =
-  'id, user_id, category, name, producer, style, origin, abv, rating, notes, axes, axes_confidence, lookup_basis, source, tasted_on, photo_path, created_at'
+  'id, user_id, category, name, producer, style, origin, abv, rating, notes, axes, axes_confidence, lookup_basis, source, tasted_on, photo_path, created_at, winecom_id, winecom_rating, winecom'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
