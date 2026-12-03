@@ -36,16 +36,33 @@ try {
 }
 const page = ctx.pages()[0] || (await ctx.newPage())
 await page.goto('https://www.wine.com/auth/signin?nextUrl=%2Factivity%2Fmywine', { waitUntil: 'domcontentloaded' }).catch(() => {})
-console.log('Chrome is open on wine.com. Sign in with Apple, check MyWine shows your bottles, then close the window.')
+console.log('Chrome is open on wine.com. Sign in with Apple. The window closes by itself once your MyWine bottles load.')
 
-// On macOS closing the last window leaves Chrome running and the profile
-// locked, so finish when the last tab goes (same fix as Press site-login.mjs).
+// Finish on its own once signed in: closing the window by hand leaves Chrome
+// running with no window on macOS, invisible and holding the profile (bit
+// 12/3). Signed in = MyWine lists bottles. Closing the last tab still ends it.
 await new Promise((resolve) => {
   ctx.on('close', resolve)
   const check = () => { if (ctx.pages().length === 0) resolve() }
   const watch = (p) => p.on('close', () => setTimeout(check, 500))
   ctx.pages().forEach(watch)
   ctx.on('page', watch)
+  const poll = setInterval(async () => {
+    const p = ctx.pages().find((x) => /wine\.com/.test(x.url()))
+    if (!p) return
+    const n = await p.evaluate(async () => {
+      const r = await fetch('/activity/mywine', { credentials: 'same-origin' })
+      if (!r.ok || !/\/activity\/mywine/.test(r.url)) return 0
+      const d = new DOMParser().parseFromString(await r.text(), 'text/html')
+      return d.querySelectorAll('.prodItem').length
+    }).catch(() => 0)
+    if (n > 0) {
+      clearInterval(poll)
+      console.log(`Signed in: MyWine shows ${n} bottles.`)
+      await new Promise((r) => setTimeout(r, 1500))
+      resolve()
+    }
+  }, 4000)
 })
 await ctx.close().catch(() => {})
 console.log('Saved. The sync now reads wine.com as you.')
