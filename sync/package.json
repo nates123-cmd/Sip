@@ -1,0 +1,15 @@
+{
+  "name": "sip-winecom-sync",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Mac job: keeps Sip's shared wine list and Nate's wine.com MyWine in step.",
+  "scripts": {
+    "sync": "node winecom-sync.mjs",
+    "dry": "node winecom-sync.mjs --dry-run",
+    "login": "node winecom-login.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.64.0"
+  }
+}
