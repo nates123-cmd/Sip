@@ -6,6 +6,15 @@ import { rank, placeInCellar, palateMatch, priceOf, CONFIDENCE_FLOOR, MODEL_VERS
 import { useDrinks } from '../lib/useDrinks'
 import { DrinkList } from '../components/DrinkList'
 import { Stars } from '../components/Stars'
+import { COLOR_LABEL } from '../lib/color'
+
+/* Red, white, orange... as a caps word over the name. A word and not a colour:
+ * every circle here means palate fit, and a pink dot for rosé would read as a
+ * fit score (DESIGN.md). Unknown prints nothing rather than a guess. */
+function Hue({ color }) {
+  const label = COLOR_LABEL[color]
+  return label ? <div className={'hue' + (color === 'red' ? '' : ' guess')}>{label}</div> : null
+}
 
 /* Three ways in, one scorer behind all of them. A list gets ranked against
  * itself; a single bottle has no list, so it gets placed against the 23 bottles
@@ -338,12 +347,6 @@ function Keep({ keep, saved }) {
 
 /* ---- one bottle ----------------------------------------------------------- */
 
-const COLOR_CAVEAT = {
-  white: 'white',
-  rose: 'rosé',
-  sparkling: 'sparkling',
-  fortified: 'fortified',
-}
 
 function Bottle({ found, axes, confidence, place, keep, saved }) {
   const meta = [found.producer, found.appellation || found.region, found.country,
@@ -369,7 +372,7 @@ function Bottle({ found, axes, confidence, place, keep, saved }) {
     )
   }
 
-  const caveat = COLOR_CAVEAT[found.color]
+  const caveat = found.color !== 'red' && COLOR_LABEL[found.color]?.toLowerCase()
 
   return (
     <>
@@ -378,6 +381,7 @@ function Bottle({ found, axes, confidence, place, keep, saved }) {
         <div className="body">
           <div className={'dot bigdot ' + step(place.rel)} />
           <div>
+            <Hue color={found.color} />
             <div className="name selectable">{found.raw}</div>
             <div className="why selectable">{axes.basis}</div>
             {meta && <div className="meta selectable">{meta}</div>}
@@ -449,6 +453,7 @@ function Results({ result, skipped, keep, saved }) {
         <div className="body">
           <div className={'dot bigdot ' + step(top.rel)} />
           <div>
+            <Hue color={top.entry.color} />
             <div className="name selectable">{top.entry.raw}</div>
             <div className="why selectable">{top.axes.basis}</div>
             <div className="badge">{lead(ranked)}</div>
@@ -469,6 +474,7 @@ function Results({ result, skipped, keep, saved }) {
             aria-label={r.rel >= 0 ? 'above this list’s average' : 'below this list’s average'}
           />
           <div className="name selectable">
+            <Hue color={r.entry.color} />
             {r.entry.raw}
             {/* The dot already says where this sits on THIS list. The number says
                 where it sits against the cellar, which is the same on every list
@@ -497,6 +503,13 @@ function Results({ result, skipped, keep, saved }) {
             {unsure.map((r) => <span key={r.entry.raw}>{r.entry.raw}</span>)}
           </div>
         </>
+      )}
+
+      {ranked.some((r) => r.entry.color && r.entry.color !== 'red') && (
+        <p className="note">
+          palate-v1 was fitted on 23 reds, so anything not marked Red is ranked by
+          extrapolation. Compare whites with whites rather than with the reds.
+        </p>
       )}
 
       {(unmatched.length > 0 || skipped?.others > 0 || skipped?.unreadable > 0) && (

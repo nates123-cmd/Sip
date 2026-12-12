@@ -8,6 +8,7 @@
  * and under two seconds.
  */
 import { callModel, extractJSON, looksTruncated, toImageBlock } from './proxy'
+import { COLOR_RULE, normColor } from './color'
 
 export const PARSE_MODEL = 'gemini-2.5-flash'
 
@@ -16,7 +17,7 @@ const SYSTEM = `You read photographs of drinks lists and extract every entry.
 Return ONLY a JSON object, no prose and no code fence:
 {"entries": [{"raw": "...", "kind": "wine|beer|whiskey|other", "producer": null, "wine": null,
 "appellation": null, "region": null, "country": null, "varietal": null, "vintage": null,
-"price_glass": null, "price_bottle": null, "section": null}], "unreadable": ["..."]}
+"price_glass": null, "price_bottle": null, "section": null, "color": "unknown"}], "unreadable": ["..."]}
 
 Rules:
 - "raw" is the line EXACTLY as printed, including abbreviations. Do not tidy it.
@@ -27,6 +28,7 @@ Rules:
 - "section" is the menu heading the entry sits under.
 - If a line is clearly a drink but genuinely illegible, put the fragment in "unreadable"
   instead of guessing at its contents.
+${COLOR_RULE}
 - Numbers must be numbers, not strings. Omit currency symbols.`
 
 const USER = 'Extract every drink entry from this list.'
@@ -64,6 +66,7 @@ export async function readMenu(file) {
       price_glass: num(e?.price_glass),
       price_bottle: num(e?.price_bottle),
       section: e?.section ?? null,
+      color: e?.kind === 'wine' ? normColor(e?.color) : null,
     }))
     .filter((e) => e.raw)
 
