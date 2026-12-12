@@ -17,6 +17,7 @@
  * That third step is score.js. This file only does the first two.
  */
 import { callModel, extractJSON, toImageBlock } from './proxy'
+import { COLOR_RULE, normColor } from './color'
 
 export const LABEL_MODEL = 'gemini-2.5-flash'
 export const SEARCH_MODEL = 'claude-haiku-4-5'
@@ -31,12 +32,13 @@ export const SEARCH_MODEL = 'claude-haiku-4-5'
  */
 const SHAPE = `{"found": true, "raw": "...", "producer": null, "wine": null, "appellation": null,
 "region": null, "country": null, "varietal": null, "vintage": null,
-"color": "red|white|rose|sparkling|fortified|unknown",
+"color": "red|white|orange|rose|sparkling|sweet|fortified|unknown",
 "confidence": 0.0-1.0, "basis": "one short clause"}`
 
 const COMMON = `- "raw" is the bottle as a person would say it: producer, cuvee, vintage. No extra words.
 - NEVER invent a vintage, appellation or varietal. null is correct when you cannot tell.
 - "vintage" is a number or null. "NV" is null.
+${COLOR_RULE}
 - "confidence" is about WHICH BOTTLE this is, not about how good it is. Below 0.4 means you
   are essentially guessing at the producer. Abstaining beats a confident wrong bottle.
 - "basis" says in one short clause how you identified it.
@@ -96,7 +98,6 @@ export async function searchWine(query) {
   return bottle
 }
 
-const COLORS = ['red', 'white', 'rose', 'sparkling', 'fortified', 'unknown']
 
 /** undefined = unparseable, null = nothing recognised, object = a bottle. */
 function normalize(p, fallbackRaw) {
@@ -119,7 +120,7 @@ function normalize(p, fallbackRaw) {
     price_glass: null,
     price_bottle: null,
     section: null,
-    color: COLORS.includes(p.color) ? p.color : 'unknown',
+    color: normColor(p.color),
     confidence: Math.max(0, Math.min(1, Number(p.confidence) || 0)),
     basis: String(p.basis ?? '').trim(),
   }

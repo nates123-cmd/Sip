@@ -215,6 +215,18 @@ input[type="file"] { display: none; }
   margin-top: 10px;
 }
 
+/* Wine colour as a word over the name: the book's tiny caps label. Never a
+ * colour of its own -- circles mean palate fit and nothing else. The asterisk
+ * on a non-red ties it to the extrapolation note under the list. */
+.hue {
+  font-family: var(--text);
+  font-size: 10.5px; font-weight: 700; font-style: normal;
+  letter-spacing: .2em; text-transform: uppercase;
+  color: var(--ink-60); line-height: 1.2; margin-bottom: 4px;
+}
+.hue.guess::after { content: ' ✳'; color: var(--s5); letter-spacing: 0; }
+.pick .hue { margin-bottom: 7px; }
+
 /* ---- ranked list --------------------------------------------------------- */
 .row {
   display: flex; gap: 12px; align-items: baseline;
