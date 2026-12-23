@@ -129,7 +129,7 @@ export function DrinkList({ rows, loading, onRate, onUnrate, onDelete, onPhoto, 
               size={13}
               onChange={(n) => onRate(r.id, n)}
             />
-            {awaitingMac(r) && <div className="syncline">→ Goes to wine.com next time Nate’s Mac is on</div>}
+            {awaitingMac(r) && <div className="syncline">→ Goes to wine.com on the next daily sync</div>}
             {hasNotes(r.winecom) && (
               <button className="tryline photoline" onClick={() => toggleNotes(r.id)} aria-expanded={openNotes.has(r.id)}>
                 {openNotes.has(r.id) ? 'Hide wine.com notes' : 'Wine.com notes'}

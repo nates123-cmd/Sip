@@ -9,7 +9,8 @@
 # 2. Writes .env with Sip's Supabase service key, fetched through the
 #    supabase CLI you are already logged in to. Never printed.
 # 3. Opens Chrome on wine.com for you to Sign in with Apple, once.
-# 4. Installs launchd job com.nate.sip-winecom: at login, then hourly.
+# 4. Installs launchd job com.nate.sip-winecom: once a day at 9 AM (a run
+#    missed while the Mac sleeps fires on wake).
 # 5. Runs a dry pass and shows what the first real pass will do.
 set -euo pipefail
 
@@ -53,7 +54,7 @@ else
   "$NODE" "$APP/app/winecom-login.mjs"
 fi
 
-echo "4/5 installing launchd job (at login + hourly)"
+echo "4/5 installing launchd job (once a day, 9 AM)"
 cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -64,8 +65,8 @@ cat > "$PLIST" <<PL
   <array><string>$NODE</string><string>$APP/app/winecom-sync.mjs</string></array>
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
-  <key>RunAtLoad</key><true/>
-  <key>StartInterval</key><integer>3600</integer>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$LOGDIR/launchd.out.log</string>
   <key>StandardErrorPath</key><string>$LOGDIR/launchd.err.log</string>
 </dict>
@@ -77,5 +78,6 @@ echo "5/5 dry run (writes nothing)"
 
 launchctl bootout gui/$(id -u)/com.nate.sip-winecom 2>/dev/null || true
 launchctl bootstrap gui/$(id -u) "$PLIST"
+launchctl kickstart gui/$(id -u)/com.nate.sip-winecom
 echo
-echo "Done. The first real pass starts now and then runs hourly. Log: $LOGDIR/sync.log"
+echo "Done. The first real pass starts now and then runs once a day at 9 AM. Log: $LOGDIR/sync.log"

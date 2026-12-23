@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * wine.com <-> Sip, run on Nate's Mac (launchd com.nate.sip-winecom: at login
- * and hourly, a missed run fires on wake).
+ * wine.com <-> Sip, run on Nate's Mac (launchd com.nate.sip-winecom: once a
+ * day at 9 AM, a missed run fires on wake).
  *
  *   node winecom-sync.mjs             one pass
  *   node winecom-sync.mjs --dry-run   print what it would do, write nothing anywhere
